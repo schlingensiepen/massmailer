@@ -134,3 +134,37 @@ fn helpers() {
     assert!(h.contains("Zeile 1<br>\nZeile 2"));
     assert!(h.contains("<a href=\"mailto:vorstand@example.org\">vorstand@example.org</a>."));
 }
+
+#[test]
+fn ses_send_without_configuration_set_is_refused() {
+    let st = state("untracked");
+    let load = |extra: &[(&str, &str)]| {
+        let mut o: Vec<(String, String)> = vec![
+            ("run.state_dir".into(), st.to_string_lossy().into_owned()),
+            (
+                "smtp.host".into(),
+                "email-smtp.eu-central-1.amazonaws.com".into(),
+            ),
+            ("ses.configuration_set".into(), "".into()),
+        ];
+        o.extend(extra.iter().map(|(k, v)| (k.to_string(), v.to_string())));
+        Settings::load(&[example().join("mailing.example.json")], &o).unwrap()
+    };
+    let opt = Options {
+        mode: Mode::Send,
+        yes: true,
+        verbose: false,
+    };
+    let err = run::execute(&load(&[]), &opt).unwrap_err().to_string();
+    assert!(err.contains("ses.configuration_set is not set"), "{err}");
+    assert!(!st.exists(), "no run folder for a refused send");
+    // a dry run is not affected
+    run::execute(
+        &load(&[]),
+        &Options {
+            mode: Mode::DryRun,
+            ..opt
+        },
+    )
+    .unwrap();
+}

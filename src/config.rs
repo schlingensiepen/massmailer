@@ -20,6 +20,7 @@ pub const KNOWN_KEYS: &[&str] = &[
     "smtp.password",
     "smtp.timeout_seconds",
     "ses.configuration_set",
+    "ses.untracked",
     "sending.rate_per_second",
     "sending.redirect_to",
     "sending.limit",

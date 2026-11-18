@@ -79,7 +79,8 @@ can be set as an environment variable: `smtp.password` →
 | `sending.bounces_before`, `sending.bounces_after_minutes` | fetch bounces before sending / N minutes after (`--bounces-before`, `--bounces-after N`) |
 | `bounces.purge` | also delete events of runs not in `run.state_dir` (`bounces --purge`, `send --purge-bounces`) |
 | `sending.limit`, `sending.redirect_to` | only the first N mails; deliver all to one test address |
-| `ses.configuration_set` | sets `X-SES-CONFIGURATION-SET` |
+| `ses.configuration_set` | sets `X-SES-CONFIGURATION-SET`; `send` refuses to run without it when `smtp.host` is an `amazonaws.com` host or `aws.sqs_queue_url` is set |
+| `ses.untracked` | `true` sends through SES without a configuration set anyway (events then match by address only) |
 | `sender.address`, `sender.name` | `From` |
 | `sender.reply_to` | `Reply-To` |
 | `sender.on_behalf_of` | `From` becomes this address, `Sender` is `sender.address` |

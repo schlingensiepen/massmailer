@@ -118,7 +118,8 @@ SMTP settings are only read for a real send. `check`, `render` and
 | `sending.connections` | parallel SMTP connections (worker threads over a connection pool), 1–10; the rate limit applies across all of them. For a provider limit of 1 mail/s set `rate_per_second` to 1, connections may stay | 3 |
 | `sending.limit` | build and send only the first N rows (after skipping); `--limit N` | all |
 | `sending.redirect_to` | deliver every mail to this one address, with the test subject prefix; `--redirect-to ADDR` | – |
-| `ses.configuration_set` | value of the `X-SES-CONFIGURATION-SET` header (Amazon SES) | – |
+| `ses.configuration_set` | value of the `X-SES-CONFIGURATION-SET` header (Amazon SES); `send` refuses to run without it when `smtp.host` is an `amazonaws.com` host or `aws.sqs_queue_url` is set | – |
+| `ses.untracked` | `true` sends through SES without a configuration set anyway; events then match by address only, possibly to other runs | `false` |
 
 ### Sender
 

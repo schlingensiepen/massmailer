@@ -132,7 +132,29 @@ fn confirm(question: &str) -> Result<bool> {
     ))
 }
 
+/// A real send through SES without a configuration set leaves the events
+/// untagged; `bounces` would then match them by address, possibly to other
+/// runs. Refuse unless `ses.untracked` says this is intended.
+fn check_tracking(s: &Settings, mode: Mode) -> Result<()> {
+    if mode != Mode::Send
+        || s.str("ses.configuration_set").is_some()
+        || s.bool("ses.untracked", false)?
+    {
+        return Ok(());
+    }
+    let host = s.str("smtp.host").unwrap_or_default().to_ascii_lowercase();
+    if host.ends_with(".amazonaws.com") || s.str("aws.sqs_queue_url").is_some() {
+        bail!(
+            "ses.configuration_set is not set: SES events of this run would carry no \
+             massmailer-run tag, and `bounces` could match them to other runs by address; \
+             set it, or set ses.untracked=true to send anyway"
+        );
+    }
+    Ok(())
+}
+
 pub fn execute(s: &Settings, opt: &Options) -> Result<()> {
+    check_tracking(s, opt.mode)?;
     let dir = run_dir(s, opt.mode)?;
     eprintln!("run folder: {}", dir.display());
     let mut fetcher = Fetcher::new(
