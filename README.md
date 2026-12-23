@@ -90,7 +90,7 @@ can be set as an environment variable: `smtp.password` →
 | `message.preheader` | hidden preview text |
 | `message.text` | own plain-text version instead of the derived one |
 | `message.placeholders` | `false` takes the body literally |
-| `message.images` | `embed` (default) or `link` |
+| `message.images` | `embed` (default), `embed_and_attach` (embedded and, once more, as regular attachments) or `link` |
 | `message.parts` | `both` (default) or `text` |
 | `message.to`, `message.cc`, `message.bcc` | fixed addresses for every mail |
 | `message.attachments`, `message.attachment_column`, `message.attachment_dir` | attachments for all and per row |

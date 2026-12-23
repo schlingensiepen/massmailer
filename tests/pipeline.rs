@@ -63,7 +63,12 @@ fn markdown_in_letterhead() {
     // text frame and MIME structure
     assert!(text.starts_with("PC-Freunde-Fulda e.V.\n"), "{text}");
     assert!(eml.contains("multipart/alternative") && eml.contains("multipart/related"));
-    assert!(eml.contains("Content-ID: <img1>"));
+    // Content-ID unique per message in the sender's domain (RFC 2392)
+    let cid = eml
+        .lines()
+        .find_map(|l| l.strip_prefix("Content-ID: <img1."))
+        .expect("Content-ID of the logo");
+    assert!(cid.ends_with('>') && cid.contains('@'), "{cid}");
     // Message-ID in the sender's domain, not the local host name
     let mid = eml
         .lines()
@@ -167,4 +172,32 @@ fn ses_send_without_configuration_set_is_refused() {
         },
     )
     .unwrap();
+}
+
+#[test]
+fn embed_and_attach_adds_separate_image_attachments() {
+    let dir = run_with(
+        "attach",
+        Mode::Render,
+        &[("message.images", "embed_and_attach")],
+    );
+    let eml = read(&dir, "0001.eml");
+    // still embedded and referenced from the HTML
+    assert!(eml.contains("multipart/related"), "{eml}");
+    assert!(
+        eml.contains("Content-Disposition: inline; filename=\"logo.png\""),
+        "{eml}"
+    );
+    // and once more as a regular attachment without Content-ID, so Exchange shows it
+    assert!(eml.contains("multipart/mixed"), "{eml}");
+    assert!(
+        eml.contains("Content-Disposition: attachment; filename=\"logo.png\""),
+        "{eml}"
+    );
+    assert_eq!(eml.matches("Content-ID: ").count(), 1, "{eml}");
+    // default: embedded only, named after its source
+    let dir = run_with("attach-default", Mode::Render, &[]);
+    let eml = read(&dir, "0001.eml");
+    assert!(!eml.contains("Content-Disposition: attachment"), "{eml}");
+    assert!(eml.contains("filename=\"logo.png\""), "{eml}");
 }

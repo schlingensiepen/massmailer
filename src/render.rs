@@ -476,6 +476,29 @@ fn base64_decode(s: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// File name of an embedded image: the stem of its source (`logo.svg` -> `logo.png`),
+/// or `image<n>` for data URIs and sources without a usable name.
+fn image_filename(src: &str, n: usize, ext: &str) -> String {
+    let last = src
+        .split(['?', '#'])
+        .next()
+        .unwrap_or("")
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or("");
+    let stem = last.rsplit_once('.').map(|(a, _)| a).unwrap_or(last);
+    let ok = !src.starts_with("data:")
+        && !stem.is_empty()
+        && stem
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
+    if ok {
+        format!("{stem}.{ext}")
+    } else {
+        format!("image{n}.{ext}")
+    }
+}
+
 fn load_image(
     src: &str,
     w: Option<u32>,
@@ -494,7 +517,7 @@ fn load_image(
         let (png, dw, dh) = rasterize_svg(&bytes, w, h)?;
         let img = InlineImage {
             cid: format!("img{n}"),
-            filename: format!("image{n}.png"),
+            filename: image_filename(src, n, "png"),
             bytes: png,
             mime: "image/png".into(),
         };
@@ -522,7 +545,7 @@ fn load_image(
     };
     let img = InlineImage {
         cid: format!("img{n}"),
-        filename: format!("image{n}.{ext}"),
+        filename: image_filename(src, n, ext),
         bytes,
         mime: mime.into(),
     };

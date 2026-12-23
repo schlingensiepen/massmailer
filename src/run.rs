@@ -175,10 +175,14 @@ pub fn execute(s: &Settings, opt: &Options) -> Result<()> {
         Some(d) => Some(Letterhead::load(&d, &mut fetcher)?),
         None => None,
     };
-    let images = match s.str("message.images").as_deref() {
-        None | Some("embed") => Images::Embed,
-        Some("link") => Images::Link,
-        Some(o) => bail!("message.images must be embed or link, not `{o}`"),
+    // embed_and_attach: embedded as usual, and each embedded image also travels as a
+    // separate regular attachment. Exchange hides any part the HTML references by
+    // Content-ID, and some Exchange mitigations stop showing embedded images at all.
+    let (images, attach_images) = match s.str("message.images").as_deref() {
+        None | Some("embed") => (Images::Embed, false),
+        Some("embed_and_attach") => (Images::Embed, true),
+        Some("link") => (Images::Link, false),
+        Some(o) => bail!("message.images must be embed, embed_and_attach or link, not `{o}`"),
     };
     let text_only = match s.str("message.parts").as_deref() {
         None | Some("both") => false,
@@ -358,6 +362,16 @@ pub fn execute(s: &Settings, opt: &Options) -> Result<()> {
                     mime: mail::content_type_for(&filename).into(),
                     filename,
                     bytes: f.bytes,
+                });
+            }
+        }
+        if attach_images {
+            for img in &rendered.images {
+                att_log.push((img.filename.clone(), crate::fetch::sha256_hex(&img.bytes)));
+                atts.push(FileAttachment {
+                    filename: img.filename.clone(),
+                    bytes: img.bytes.clone(),
+                    mime: img.mime.clone(),
                 });
             }
         }

@@ -61,7 +61,7 @@ the run.
 | `subject contains control characters` | line break or tab in `message.subject` or in a value used in it | fix the subject or the cell |
 | `the letterhead needs layout.html` | `letterhead.dir` has no `layout.html` | add it, or unset the letterhead with `--set letterhead.dir=` |
 | `letterhead layout.html lacks {{ content }}` / `layout.txt lacks {{ content }}` | no insertion point | add `{{ content }}` |
-| `message.images must be embed or link` / `message.parts must be both or text` / `smtp.security must be starttls or tls` | wrong enum value | fix the value |
+| `message.images must be embed, embed_and_attach or link` / `message.parts must be both or text` / `smtp.security must be starttls or tls` | wrong enum value | fix the value |
 | `stylesheet X: …` | linked CSS file not found or not UTF-8 | fix the `href` (relative to the file containing it) |
 | `CSS inlining failed: …` | CSS the inliner cannot parse | simplify the CSS; keep `@media` in `<style>` |
 | `image X: cannot read …` / `not an image` / `unsupported image type` | missing file, HTML served instead of an image, BMP/TIFF/AVIF | fix the path; use PNG, JPEG, GIF, WebP or SVG |
@@ -117,3 +117,19 @@ the run.
 | `N already recorded earlier, not written again` | events whose id is already in `events.jsonl`/`unmatched-events.jsonl` (earlier `--keep` run, crash between write and delete, SQS redelivery) | expected; the queue is cleaned up, nothing is duplicated |
 | `U unmatched, R unreadable: …/unmatched-events.jsonl` | no tags (mail sent by 0.1.0) and address not in `to`/`cc`/`bcc` of any `log.jsonl` under `run.state_dir`; or a different `run.state_dir` than at send time; or a recipient of a multi-recipient event in no run; unreadable = queue message not JSON | run `bounces` with the same `run.state_dir`; match by address manually from the raw event |
 | `bounces.csv` has empty `mail`/`line` | run matched by tag, but the mail number is not in the log (interrupted send) or no tags and address not in the log | look the address up in `mails/*.eml` of that run |
+
+## Embedded images missing in Outlook on the web
+
+Organisations running their own Exchange server may apply Microsoft's
+mitigation for CVE-2026-42897 (cross-site scripting in Outlook on the web).
+A documented side effect: embedded (`cid:`) images are no longer shown in
+Outlook on the web, for every sender. Nothing in the mail can fix this.
+
+- Set `message.images` to `embed_and_attach`. Each image is still embedded,
+  and travels once more as a regular attachment that the HTML does not
+  reference. Exchange hides any part the HTML references by Content-ID, even
+  one marked as an attachment, so a single part cannot serve both purposes.
+  The mail grows by the size of the images.
+- Put a hint into the `alt` text of the images (for example: "If you see this
+  text, the image is in the attachment"); Outlook on the web shows it in place
+  of the image.

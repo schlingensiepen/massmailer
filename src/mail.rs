@@ -126,18 +126,28 @@ pub fn build(
     let text = SinglePart::plain(r.text.clone());
     let content: MultiPart = match &r.html {
         Some(html) => {
-            let html_part = SinglePart::html(html.clone());
+            // Content-IDs unique per message in the sender's domain (RFC 2392 addr-spec)
+            let mut html = html.clone();
+            let cids: Vec<String> = r
+                .images
+                .iter()
+                .map(|img| {
+                    let cid = format!("{}.{}@{domain}", img.cid, random_id());
+                    html = html.replace(&format!("\"cid:{}\"", img.cid), &format!("\"cid:{cid}\""));
+                    cid
+                })
+                .collect();
+            let html_part = SinglePart::html(html);
             if r.images.is_empty() {
                 MultiPart::alternative()
                     .singlepart(text)
                     .singlepart(html_part)
             } else {
                 let mut related = MultiPart::related().singlepart(html_part);
-                for img in &r.images {
+                for (img, cid) in r.images.iter().zip(&cids) {
                     let ct = ContentType::parse(&img.mime)?;
-                    let part =
-                        Attachment::new_inline_with_name(img.cid.clone(), img.filename.clone())
-                            .body(img.bytes.clone(), ct);
+                    let part = Attachment::new_inline_with_name(cid.clone(), img.filename.clone())
+                        .body(img.bytes.clone(), ct);
                     related = related.singlepart(part);
                 }
                 MultiPart::alternative().singlepart(text).multipart(related)

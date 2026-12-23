@@ -142,7 +142,7 @@ SMTP settings are only read for a real send. `check`, `render` and
 | `message.text` | own plain-text file instead of the derived text part | derived from HTML |
 | `message.text_width` | line width of the derived text part | 78 |
 | `message.placeholders` | `false` sends the body and `message.text` literally (the subject is still filled) | `true` |
-| `message.images` | `embed` images as inline parts, or `link` to leave `src` as it is | `embed` |
+| `message.images` | `embed` images as inline parts; `embed_and_attach` embeds them and adds each image once more as a regular attachment (for Outlook on the web behind on-premises Exchange, which may not show embedded images, see troubleshooting); or `link` to leave `src` as it is | `embed` |
 | `message.parts` | `both` (text + HTML) or `text` only | `both` |
 | `message.to`, `message.cc`, `message.bcc` | fixed addresses added to every mail (string or list) | – |
 | `message.attachments` | file(s) or URL(s) attached to every mail | – |
